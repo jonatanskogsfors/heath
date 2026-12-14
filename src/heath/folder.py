@@ -101,6 +101,9 @@ class LedgerFolder:
             }
         return self._months
 
+    def get_month(self, month_number: int, year: int) -> MonthFile | None:
+        return self.months.get(f"{year}-{month_number:02}")
+
     @property
     def next_month(self) -> MonthFile:
         last_month = self.ordered_months[-1]

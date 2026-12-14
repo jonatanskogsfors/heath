@@ -1,7 +1,7 @@
 import configparser
 from pathlib import Path
 
-DEFAULT_CONFIG = {"tools": {"editor": "editor"}}
+DEFAULT_CONFIG = {}
 
 
 class Config:
@@ -20,4 +20,4 @@ class Config:
         try:
             return self._config.get(section_key, setting_key)
         except (configparser.NoSectionError, configparser.NoOptionError):
-            return DEFAULT_CONFIG["tools"]["editor"]
+            return DEFAULT_CONFIG.get(section_key, {}).get(setting_key)

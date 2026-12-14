@@ -2,6 +2,15 @@ class HeathError(Exception):
     """Base exception for project"""
 
 
+class LedgerParseError(HeathError):
+    """Ledger file could not be parsed"""
+
+    def __init__(self, *args, month_file, cause, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.month_file = month_file
+        self.cause = cause
+
+
 class TimeError(HeathError):
     """Base exception for time related errors"""
 
@@ -38,7 +47,11 @@ class ShiftConsistencyError(ShiftError):
     """Inconsistent data in Shift"""
 
 
-class DateInconsistencyError(HeathError):
+class DateError(HeathError):
+    """Base exception for dates"""
+
+
+class DateInconsistencyError(DateError):
     """Bad state concerning dates"""
 
 
