@@ -160,7 +160,11 @@ class Ledger:
         day_comment = day_components[1].strip() if len(day_components) == 2 else None
 
         if day_match := DAY_PATTERN.match(day_data):
-            date = datetime.date(year, month, int(day_match.group(1)))
+            try:
+                day = int(day_match.group(1))
+                date = datetime.date(year, month, day)
+            except ValueError as e:
+                raise exceptions.DateError(f"Bad date '{year}-{month}-{day}'.") from e
 
             day = Day(date, day_comment)
             for shift_matches in SHIFT_PATTERN.findall(day_match.group(2) or ""):
@@ -187,11 +191,11 @@ class Ledger:
             project = self.projects[project_key]
         except KeyError:
             raise exceptions.UnknownProjectError(
-                f"Project {project_key} is not known."
+                f"Project '{project_key}' is not known."
             ) from None
         if all_day and not project.all_day:
             raise exceptions.ProjectError(
-                f"Project {project_key} is not an all day project."
+                f"Project '{project_key}' is not an all day project."
             )
 
         return project

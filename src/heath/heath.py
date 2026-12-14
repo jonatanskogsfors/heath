@@ -1,6 +1,5 @@
 import datetime
 import locale
-import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -32,23 +31,9 @@ def cli(ctx, folder: Path):
     if not ledger_folder.valid:
         sys.exit("Ledger folder not valid")
 
-    ledger = Ledger()
     ctx.ensure_object(dict)
-    ctx.obj["LEDGER"] = ledger
     ctx.obj["FOLDER"] = ledger_folder
     ctx.obj["CONFIG"] = Config(ledger_folder.config.path)
-
-    if ledger_folder.projects:
-        ledger.parse_projects(ledger_folder.projects.content)
-
-    for year_file in ledger_folder.years:
-        ledger.parse_year(year_file.year, year_file.content)
-
-    for month_file in ledger_folder.ordered_months:
-        try:
-            ledger.parse_month(month_file.year, month_file.month, month_file.content)
-        except exceptions.HeathError as e:
-            raise exceptions.HeathError("Could not parse exising ledger.") from e
 
 
 @cli.command(help="Show ledger for year.")
@@ -86,7 +71,7 @@ def year(
     stats: bool,
     overview: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
 
     year_ledger = ledger.get_year(year) if year else ledger.current_year
 
@@ -145,7 +130,7 @@ def month(
     stats: bool,
     overview: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
 
     month_ledger = (
         ledger.get_month(month_number, year) if month_number else ledger.current_month
@@ -207,7 +192,7 @@ def interval(
     stats: bool,
     overview: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
 
     interval_ledger = ledger.get_custom_time_period(
         datetime.datetime.strptime(start_date, "%Y-%m-%d").date(),
@@ -271,7 +256,7 @@ def week(
     stats: bool,
     overview: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
 
     week_ledger = (
         ledger.get_week(week_number, year)
@@ -319,7 +304,7 @@ def day(
     by_project: bool,
     overview: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
 
     if (
         day_ledger := ledger.get_day(day_number, month_number, year_number)
@@ -358,7 +343,7 @@ def projects(ctx):
 @projects.command("ls", help="List all known projects.")
 @click.pass_context
 def projects_ls(ctx):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     projects_data = [
         (
             project.key,
@@ -381,7 +366,7 @@ def projects_ls(ctx):
 @projects.command("add", help="Add a project.")
 @click.pass_context
 def projects_add(ctx):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
 
     project_id = _input_until(
@@ -413,7 +398,7 @@ def projects_add(ctx):
 def start(
     ctx, project: str, start_time: str, same_day: bool, dry_run: bool, verbose: bool
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -449,7 +434,7 @@ def start(
 @click.option("-v", "--verbose", is_flag=True)
 @click.pass_context
 def lunch(ctx, lunch_duration: str, dry_run: bool, verbose: bool):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -476,7 +461,7 @@ def lunch(ctx, lunch_duration: str, dry_run: bool, verbose: bool):
 @click.option("-v", "--verbose", is_flag=True)
 @click.pass_context
 def stop(ctx, stop_time: str, dry_run: bool, verbose: bool):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -507,7 +492,7 @@ def stop(ctx, stop_time: str, dry_run: bool, verbose: bool):
 @click.option("-v", "--verbose", is_flag=True)
 @click.pass_context
 def switch(ctx, project: str, start_time: str, dry_run: bool, verbose: bool):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -556,7 +541,7 @@ def allday(
     dry_run: bool,
     verbose: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -608,7 +593,7 @@ def comment(
     dry_run: bool,
     verbose: bool,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
     verbose |= dry_run
 
@@ -640,28 +625,45 @@ def edit(
     month_number: int,
     year: int,
 ):
-    ledger: Ledger = ctx.obj["LEDGER"]
     folder: LedgerFolder = ctx.obj["FOLDER"]
     config: Config = ctx.obj["CONFIG"]
 
-    editor = config.get("tools", "editor")
+    month_number = month_number or datetime.date.today().month
+    year = year or datetime.date.today().year
 
-    if (month := ledger.get_month(month_number, year)) and (
-        month_file := folder.months.get(month.key)
-    ):
-        subprocess.call([editor, str(month_file)])
+    if month_file := folder.get_month(month_number, year):
+        validated_ledger = False
+        confirm_when_valid = False
+        while not validated_ledger:
+            try:
+                click.edit(filename=str(month_file), editor=config.get("tools", "editor"))
+            except click.ClickException:
+                pass
+
+            try:
+                _load_ledger(folder)
+                validated_ledger = True
+                if confirm_when_valid:
+                    print("All ledger files are valid.")
+            except exceptions.LedgerParseError as e:
+                confirm_when_valid = True
+                month_file = e.month_file
+                if not _input_bool(
+                    f"File '{month_file.path.name}' failed validation. "
+                    f"{e.cause} Edit file?",
+                    defaul_value=True,
+                ):
+                    break
+
     else:
-        month_description = (
-            f"'{year}-{month_number}'" if year else f"'{month_number}' in current year"
-        )
-        sys.exit(f"Ledger has no month file for {month_description}.")
+        sys.exit(f"Ledger has no month file for '{year}-{month_number:02}'.")
 
 
 @cli.command(help="Commit edits to ledger repo.")
 @click.option("-m", "--commit-message", type=str, required=False)
 @click.pass_context
 def push(ctx, commit_message: str | None):
-    ledger: Ledger = ctx.obj["LEDGER"]
+    ledger = _get_ledger(ctx)
     folder: LedgerFolder = ctx.obj["FOLDER"]
 
     try:
@@ -715,6 +717,30 @@ def pull(ctx):
         sys.exit("Could not pull. Check git status.")
     except git.InvalidGitRepositoryError:
         sys.exit(f"Ledger '{folder.path}' is not a git repository.")
+
+
+def _load_ledger(ledger_folder: LedgerFolder) -> Ledger:
+    ledger = Ledger()
+    if ledger_folder.projects:
+        ledger.parse_projects(ledger_folder.projects.content)
+
+    for year_file in ledger_folder.years:
+        ledger.parse_year(year_file.year, year_file.content)
+
+    for month_file in ledger_folder.ordered_months:
+        try:
+            ledger.parse_month(month_file.year, month_file.month, month_file.content)
+        except exceptions.HeathError as e:
+            raise exceptions.LedgerParseError(
+                "Could not parse ledger.", month_file=month_file, cause=str(e)
+            ) from e
+    return ledger
+
+
+def _get_ledger(ctx) -> Ledger:
+    if "LEDGER" not in ctx.obj:
+        ctx.obj["LEDGER"] = _load_ledger(ctx.obj["FOLDER"])
+    return ctx.obj["LEDGER"]
 
 
 def _input_bool(prompt: str, defaul_value: bool = False):
