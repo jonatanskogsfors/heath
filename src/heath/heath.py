@@ -16,6 +16,7 @@ from heath.folder import LedgerFolder
 from heath.ledger import Ledger
 from heath.project import Project
 from heath.shift import Shift
+from heath.storage import load_ledger, save_month
 from heath.time_period import CustomTimePeriod
 
 
@@ -415,9 +416,7 @@ def start(
     ledger.last_day.add_shift(new_shift)
 
     if not dry_run:
-        _write_month_to_disk(
-            ledger, folder, ledger.current_month.year, ledger.current_month.month
-        )
+        save_month(folder, ledger.current_month)
 
     if verbose:
         print("\n" + ledger.last_day.report() + "\n")
@@ -442,9 +441,7 @@ def lunch(ctx, lunch_duration: str, dry_run: bool, verbose: bool):
     ledger.current_shift.lunch(lunch_duration)
 
     if not dry_run:
-        _write_month_to_disk(
-            ledger, folder, ledger.current_month.year, ledger.current_month.month
-        )
+        save_month(folder, ledger.current_month)
 
     if verbose:
         print("\n" + ledger.last_day.report() + "\n")
@@ -472,9 +469,7 @@ def stop(ctx, stop_time: str, dry_run: bool, verbose: bool):
     ledger.current_shift.stop(stop_datetime)
 
     if not dry_run:
-        _write_month_to_disk(
-            ledger, folder, ledger.current_month.year, ledger.current_month.month
-        )
+        save_month(folder, ledger.current_month)
 
     if verbose:
         print("\n" + ledger.last_day.report() + "\n")
@@ -511,9 +506,7 @@ def switch(ctx, project: str, start_time: str, dry_run: bool, verbose: bool):
     ledger.last_day.add_shift(new_shift)
 
     if not dry_run:
-        _write_month_to_disk(
-            ledger, folder, ledger.current_month.year, ledger.current_month.month
-        )
+        save_month(folder, ledger.current_month)
 
     if verbose:
         print("\n" + ledger.last_day.report() + "\n")
@@ -561,9 +554,7 @@ def allday(
     ledger.add_day(day)
 
     if not dry_run:
-        _write_month_to_disk(
-            ledger, folder, ledger.current_month.year, ledger.current_month.month
-        )
+        save_month(folder, ledger.current_month)
 
     if verbose:
         print("\n" + ledger.last_day.report() + "\n")
@@ -610,7 +601,8 @@ def comment(
         day.comment = comment_string
 
         if not dry_run:
-            _write_month_to_disk(ledger, folder, day.date.year, day.date.month)
+            month = ledger.get_month(day.date.month, day.date.year)
+            save_month(folder, month)
 
         if verbose:
             print("\n" + ledger.last_day.report(include_comments=True) + "\n")
@@ -641,7 +633,7 @@ def edit(
                 pass
 
             try:
-                _load_ledger(folder)
+                load_ledger(folder)
                 validated_ledger = True
                 if confirm_when_valid:
                     print("All ledger files are valid.")
@@ -719,27 +711,9 @@ def pull(ctx):
         sys.exit(f"Ledger '{folder.path}' is not a git repository.")
 
 
-def _load_ledger(ledger_folder: LedgerFolder) -> Ledger:
-    ledger = Ledger()
-    if ledger_folder.projects:
-        ledger.parse_projects(ledger_folder.projects.content)
-
-    for year_file in ledger_folder.years:
-        ledger.parse_year(year_file.year, year_file.content)
-
-    for month_file in ledger_folder.ordered_months:
-        try:
-            ledger.parse_month(month_file.year, month_file.month, month_file.content)
-        except exceptions.HeathError as e:
-            raise exceptions.LedgerParseError(
-                "Could not parse ledger.", month_file=month_file, cause=str(e)
-            ) from e
-    return ledger
-
-
 def _get_ledger(ctx) -> Ledger:
     if "LEDGER" not in ctx.obj:
-        ctx.obj["LEDGER"] = _load_ledger(ctx.obj["FOLDER"])
+        ctx.obj["LEDGER"] = load_ledger(ctx.obj["FOLDER"])
     return ctx.obj["LEDGER"]
 
 
@@ -765,19 +739,6 @@ def _input_until(prompt: str, condition: Callable | None = None, error_msg: str 
                 print(error_msg)
             value = input(f"{prompt}: ")
     return value
-
-
-def _write_month_to_disk(
-    ledger: Ledger, folder: LedgerFolder, year: int, month_number: int
-):
-    month = ledger.get_month(month_number, year)
-
-    serialized_month = month.serialize()
-    if month_file := folder.months.get(ledger.current_month.key):
-        if serialized_month != month_file.content:
-            month_file.write(serialized_month)
-    else:
-        folder.next_month.write(serialized_month)
 
 
 def main():
