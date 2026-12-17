@@ -1,4 +1,4 @@
-from src.heath import __version__
+from heath import __version__
 
 
 def test_version():

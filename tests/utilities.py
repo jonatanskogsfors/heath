@@ -21,7 +21,7 @@ def given_completed_shift_for_date(
     return given_completed_shift_for_project_between_times(
         project or Project("AnyProject"),
         datetime.datetime.combine(shift_date, datetime.time(9)),
-        datetime.datetime.combine(shift_date, datetime.time(9)),
+        datetime.datetime.combine(shift_date, datetime.time(17)),
     )
 
 
