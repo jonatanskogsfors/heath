@@ -3,7 +3,9 @@ import re
 
 from heath.exceptions import TimeError
 
-TIME_PATTERN = re.compile(r"(2[0-3])|([0-1]?[0-9])(:[0-5][0-9](:[0-5][0-9])?)?")
+TIME_PATTERN = re.compile(
+    r"((?:2[0-3])|(?:[0-1]?[0-9]))(?::([0-5][0-9])(?::([0-5][0-9]))?)?"
+)
 
 
 def pretty_duration(duration: datetime.timedelta, round_seconds: bool = False):
