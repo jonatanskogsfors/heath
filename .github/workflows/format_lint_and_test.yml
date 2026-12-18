@@ -2,9 +2,9 @@ name: Format, lint and test
 
 on:
   push:
-    branches: [ "develop" ]
+    branches: [ "main" ]
   pull_request:
-    branches: [ "develop" ]
+    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v6
         with:
-          version: "0.8.17"  # Update regularly
+          version: "0.14.0"  # Update regularly
           enable-cache: true
           prune-cache: false
 

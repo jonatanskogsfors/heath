@@ -5,9 +5,9 @@ description = ""
 authors = [{ name = "Jonatan Skogsfors", email = "jonatan@skogsfors.net" }]
 requires-python = ">=3.13"
 dependencies = [
-    "click==8.4.2",
+    "click==8.5.1",
     "tabulate==0.10.0",
-    "gitpython==3.1.59",
+    "gitpython==3.2.1",
 ]
 
 [project.scripts]
@@ -15,9 +15,9 @@ heath = "heath.heath:main"
 
 [dependency-groups]
 dev = [
-    "pre-commit~=4.6",
-    "pytest~=9.1",
-    "ruff~=0.16",
+    "pre-commit~=4.7",
+    "pytest~=9.2",
+    "ruff~=0.17",
 ]
 
 [tool.hatch.build.targets.sdist]
@@ -27,13 +27,13 @@ include = ["src/heath"]
 include = ["src/heath"]
 
 [build-system]
-requires = ["uv_build==0.12.5"]
+requires = ["uv_build>=0.14.0,<0.15"]
 build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 90
 indent-width = 4
-target-version = "py313"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = [
