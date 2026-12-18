@@ -58,11 +58,19 @@ class Month(TimePeriod):
                 f"{new_day.date.year}-{new_day.date.month} != {self.year}-{self.month}"
             )
 
-        if new_day.date > self.next_work_date and not (
-            len(self.days) == 0 and allow_late_start
+        if (
+            (next_day := self.next_work_date)
+            and new_day.date > next_day
+            and not (len(self.days) == 0 and allow_late_start)
         ):
             raise MonthDateInconsistencyError(
                 f"Added day skips a workday ({new_day.date} > {self.next_work_date})"
+            )
+
+        if (last_day := self.last_day) and new_day.date <= last_day.date:
+            raise MonthDateInconsistencyError(
+                "Added day must advance dates for month "
+                f"({new_day.date} <= {last_day.date})"
             )
 
         self._days.append(new_day)

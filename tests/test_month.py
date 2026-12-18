@@ -14,6 +14,7 @@ from heath.project import Project
 from heath.shift import Shift
 from tests.utilities import (
     given_completed_day_for_date,
+    given_completed_month,
     given_completed_shift_for_date,
 )
 
@@ -101,7 +102,7 @@ def test_explicitly_skipping_workdays_can_be_ok_for_first_day_in_month():
     assert given_month.days[0] is given_day
 
 
-def test_explicitly_skipping_workdays_can_is_not_ok_for_subsequent_days_in_month():
+def test_explicitly_skipping_workdays_is_not_ok_for_subsequent_days_in_month():
     # Given a month
     given_month = Month(2023, 8)
 
@@ -123,6 +124,84 @@ def test_explicitly_skipping_workdays_can_is_not_ok_for_subsequent_days_in_month
     # Then the month still raises
     with pytest.raises(MonthDateInconsistencyError):
         given_month.add_day(given_third_day, allow_late_start=True)
+
+
+def test_it_is_ok_to_add_day_before_next_work_date():
+    # Given a month that starts on a weekend
+    given_month = Month(2026, 8)
+    assert (
+        given_next_work_date_before := given_month.next_work_date
+    ) and given_next_work_date_before.day > 1
+
+    # When adding a new day before next work date
+    given_date = datetime.date(2026, 8, 1)
+    given_day = given_completed_day_for_date(given_date)
+    given_month.add_day(given_day)
+
+    # Then the day is accepted
+    assert len(given_month.days) == 1
+
+    # And the next work date is the same as before
+    assert given_month.next_work_date == given_next_work_date_before
+
+
+def test_that_adding_correct_dates_in_wrong_order_raises():
+    # Given a month that starts on a weekend
+    given_month = Month(2026, 8)
+    assert given_month.next_work_date.day > 1
+
+    # Given a day is added on the first working date
+    given_date = datetime.date(2026, 8, 3)
+    assert given_date == given_month.next_work_date
+    given_day = given_completed_day_for_date(given_date)
+    given_month.add_day(given_day)
+
+    # When trying to add a day on the first of the month
+    # Then the month raises
+    given_earlier_date = datetime.date(2026, 8, 1)
+    assert given_earlier_date < given_date
+
+    given_earlier_day = given_completed_day_for_date(given_earlier_date)
+    with pytest.raises(MonthDateInconsistencyError):
+        given_month.add_day(given_earlier_day)
+
+
+def test_that_adding_same_date_twice_raises():
+    # Given a month
+    given_month = Month(2026, 12)
+
+    # Given a day is added on the first working date
+    given_date = datetime.date(2026, 12, 1)
+    assert given_date == given_month.next_work_date
+    given_day = given_completed_day_for_date(given_date)
+    given_month.add_day(given_day)
+
+    # When trying to add a second day with the same date
+    # Then the month raises
+    given_same_day = given_completed_day_for_date(given_day.date)
+    with pytest.raises(MonthDateInconsistencyError):
+        given_month.add_day(given_same_day)
+
+
+def test_that_day_can_be_added_on_weekend_after_last_working_date():
+    # Given a month that ends on a weekend and all working dates are added
+    given_month = given_completed_month(2026, 5)
+    assert given_month.next_work_date is None
+    assert given_month.last_day.date < datetime.date(2026, 5, 31)
+
+    number_of_work_days_before = len(given_month.days)
+    date_of_last_worked_day_before = given_month.last_day.date
+
+    # When adding a day on the last weekend
+    given_saturday_date = datetime.date(2026, 5, 30)
+    assert given_saturday_date.isoweekday() > 5
+    assert given_saturday_date > date_of_last_worked_day_before
+    given_saturday = given_completed_day_for_date(given_saturday_date)
+    given_month.add_day(given_saturday)
+
+    # Then the day is accepted
+    assert len(given_month.days) == number_of_work_days_before + 1
+    assert given_month.last_day.date > date_of_last_worked_day_before
 
 
 def test_if_additional_day_skips_a_workday_month_raises():
@@ -208,7 +287,7 @@ def test_it_is_possible_to_get_day_by_date():
     # Given a comment
     given_comment = "Specific day"
 
-    # Given multiple days added to the month, one beeing the specific date having the
+    # Given multiple days added to the month, one being the specific date having the
     # given comment
     given_month.add_day(given_completed_day_for_date(datetime.date(year, month, 1)))
     given_month.add_day(given_completed_day_for_date(datetime.date(year, month, 2)))
