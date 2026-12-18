@@ -83,6 +83,14 @@ def test_pretty_duration_with_rounding(
         ("01:23", datetime.time(1, 23)),
         ("01:23:45", datetime.time(1, 23, 45)),
         ("8", datetime.time(8)),
+        ("20:00", datetime.time(20)),
+        ("20:10", datetime.time(20, 10)),
+        ("21:00", datetime.time(21, 00)),
+        ("21:20", datetime.time(21, 20)),
+        ("22:00", datetime.time(22, 00)),
+        ("22:30", datetime.time(22, 30)),
+        ("23:00", datetime.time(23, 00)),
+        ("23:50", datetime.time(23, 50)),
     ),
 )
 def test_parse_time(given_time_string, expected_time):
@@ -99,6 +107,9 @@ def test_parse_time(given_time_string, expected_time):
         "",
         "000:00",  # Too many leading zeros
         "1:23:45:67",  # Beyond second precision
+        "8:",
+        "8:10:",
+        "8:10:20:",
         "24:00",
         "12:60",
         "12:34:60",
