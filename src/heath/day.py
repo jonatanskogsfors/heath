@@ -99,6 +99,10 @@ class Day:
                 raise DayInconsistencyError(
                     "All day shift can only be added to empty days."
                 )
+        elif self._shifts and self._shifts[-1].project.all_day:
+            raise DayInconsistencyError(
+                "Days with all day shifts can not contain any other shifts."
+            )
         else:
             self._shift_consistency_check(shift)
         self._shifts.append(shift)
