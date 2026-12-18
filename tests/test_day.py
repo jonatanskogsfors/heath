@@ -186,3 +186,60 @@ def test_project_durations_sum_completed_shifts_per_project():
     # And the projects have the expected durations
     assert project_durations[given_project_a.key] == datetime.timedelta(hours=2)
     assert project_durations[given_project_b.key] == datetime.timedelta(hours=1)
+
+
+def test_adding_two_all_day_projects_to_same_day_raises():
+    # Given two all day projects
+    given_all_day_project_a = Project("Vacation", all_day=True)
+    given_all_day_project_b = Project("Conference", all_day=True)
+
+    # Given a day
+    given_day = Day(datetime.date(2026, 12, 18))
+
+    # Given the day has an all day project
+    given_first_all_day_shift = Shift(given_all_day_project_a, given_day.date)
+    given_day.add_shift(given_first_all_day_shift)
+
+    # When adding a second all day project
+    # Then day raises
+    given_second_all_day_shift = Shift(given_all_day_project_b, given_day.date)
+    with pytest.raises(DayInconsistencyError):
+        given_day.add_shift(given_second_all_day_shift)
+
+
+def test_adding_all_day_project_to_day_with_regular_project_raises():
+    # Given an all day project
+    given_project = Project("NotVacation")
+
+    # Given a regular_project
+    given_all_day_project = Project("Vacation", all_day=True)
+
+    # Given a day
+    given_day = Day(datetime.date(2026, 12, 18))
+
+    # Given the day has a shift on the regular project
+    given_day.add_shift(Shift(given_project, given_day.date))
+
+    # When adding all day project to day
+    # Then it raises
+    with pytest.raises(DayInconsistencyError):
+        given_day.add_shift(Shift(given_all_day_project, given_day.date))
+
+
+def test_adding_regular_project_to_day_with_all_day_project_raises():
+    # Given an all day project
+    given_project = Project("NotVacation")
+
+    # Given a regular_project
+    given_all_day_project = Project("Vacation", all_day=True)
+
+    # Given a day
+    given_day = Day(datetime.date(2026, 12, 18))
+
+    # Given the day has a shift on the all day project
+    given_day.add_shift(Shift(given_all_day_project, given_day.date))
+
+    # When adding all day project to day
+    # Then it raises
+    with pytest.raises(DayInconsistencyError):
+        given_day.add_shift(Shift(given_project, given_day.date))
