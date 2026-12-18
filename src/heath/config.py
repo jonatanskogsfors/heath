@@ -19,5 +19,5 @@ class Config:
             self._load_config()
         try:
             return self._config.get(section_key, setting_key)
-        except (configparser.NoSectionError, configparser.NoOptionError):
+        except configparser.NoSectionError, configparser.NoOptionError:
             return DEFAULT_CONFIG.get(section_key, {}).get(setting_key)
