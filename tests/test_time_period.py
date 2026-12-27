@@ -12,6 +12,29 @@ from tests.utilities import (
 )
 
 
+@pytest.mark.parametrize(
+    "shift_date, expected_balance",
+    (
+        (datetime.date(2026, 3, 14), ("+", datetime.timedelta(hours=2))),  # Saturday
+        (datetime.date(2026, 3, 15), ("+", datetime.timedelta(hours=2))),  # Sunday
+        (datetime.date(2026, 3, 16), ("-", datetime.timedelta(hours=6))),  # Monday
+    ),
+)
+def test_balance_only_expects_eight_hours_on_weekdays(shift_date, expected_balance):
+    friday = given_completed_day_for_date(datetime.date(2026, 3, 13))
+    short_day = Day(shift_date)
+    start = datetime.datetime.combine(shift_date, datetime.time(9))
+    short_day.add_shift(
+        given_completed_shift_for_project_between_times(
+            Project("Project"), start, start + datetime.timedelta(hours=2)
+        )
+    )
+
+    period = SimpleTimePeriod([friday, short_day])
+    assert period.worked_hours == datetime.timedelta(hours=10)
+    assert period.balance == expected_balance
+
+
 def test_get_project_durations_for_time_period():
     # Given two sequential days
     given_day_1 = Day(datetime.date(2023, 9, 5))

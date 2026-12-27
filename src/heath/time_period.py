@@ -63,7 +63,8 @@ class TimePeriod:
         worked_hours = sum(
             (day.worked_hours for day in non_all_day_days), datetime.timedelta()
         )
-        expected_hours = len(non_all_day_days) * datetime.timedelta(hours=8)
+        weekdays = sum(day.date.isoweekday() < 6 for day in non_all_day_days)
+        expected_hours = weekdays * datetime.timedelta(hours=8)
         balance = abs(expected_hours - worked_hours)
         sign = "+" if self.worked_hours > expected_hours else "-"
         return sign, balance
