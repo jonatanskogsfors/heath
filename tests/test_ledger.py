@@ -4,9 +4,11 @@ from textwrap import dedent
 import pytest
 
 from heath import exceptions
+from heath.day import Day
 from heath.ledger import Ledger
 from heath.month import Month
 from heath.project import Project
+from heath.shift import Shift
 from tests import utilities
 
 
@@ -1016,6 +1018,36 @@ def test_get_week_uses_iso_8601_week_numbers(given_year, expected_first_date_for
 
     # Then the first day of week 1 should be the expected date
     assert week_1.first_date == date.fromisoformat(expected_first_date_for_week_1)
+
+
+@pytest.mark.parametrize(
+    "given_days_ago",
+    (0, 1, 31, 366),  # Today, yesterday, an earlier month and an earlier year
+)
+def test_current_shift_is_the_ongoing_shift_on_the_last_day(given_days_ago):
+    # Given a ledger where the last day is today or a previous day
+    given_date = date.today() - timedelta(days=given_days_ago)
+    given_ledger = Ledger()
+    given_ledger.add_month(Month(given_date.year, given_date.month))
+    given_day = Day(given_date)
+    given_ledger.add_day(given_day)
+
+    # Given there is no current shift
+    assert given_ledger.current_shift is None
+
+    # When a started shift is added to the day
+    given_shift = Shift(Project("AnyProject"), given_date)
+    given_shift.start(datetime.combine(given_date, time(8)))
+    given_day.add_shift(given_shift)
+
+    # Then that is the current shift
+    assert given_ledger.current_shift is given_shift
+
+    # And when the shift is stopped
+    given_shift.stop(datetime.combine(given_date, time(17)))
+
+    # Then there is no current shift
+    assert given_ledger.current_shift is None
 
 
 # def test_bad_month_file_raises()

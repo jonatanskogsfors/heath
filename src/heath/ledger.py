@@ -55,7 +55,7 @@ class Ledger:
 
     @property
     def current_shift(self):
-        return self.today.current_shift
+        return self.last_day.current_shift
 
     @property
     def next_work_date(self) -> datetime.date:
