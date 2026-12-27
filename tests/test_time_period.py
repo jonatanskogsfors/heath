@@ -237,6 +237,38 @@ def test_lossless_round_should_not_raise_on_all_day_projects():
     assert report
 
 
+def test_project_percentages_use_total_worked_hours():
+    first = Project("First")
+    second = Project("Second")
+    leave = Project("Leave", all_day=True)
+    period = SimpleTimePeriod(
+        [
+            given_completed_day_for_date(datetime.date(2023, 9, 4), first),
+            given_completed_day_for_date(datetime.date(2023, 9, 5), second),
+            given_all_day_project_on_date(datetime.date(2023, 9, 6), leave),
+            given_completed_day_for_date(datetime.date(2023, 9, 7), second),
+        ]
+    )
+
+    report = period.report(percentages=True)
+    rows = [line.split() for line in report.splitlines()]
+    assert ["First", "8:00", "33.3%"] in rows
+    assert ["Second", "16:00", "66.7%"] in rows
+    assert ["Leave", "1", "d"] in rows
+    assert "%" not in period.report(by_project_total=True)
+
+
+def test_project_percentages_without_worked_hours():
+    start = datetime.datetime(2023, 9, 5, 9)
+    day = Day(start.date())
+    day.add_shift(
+        given_completed_shift_for_project_between_times(Project("First"), start, start)
+    )
+
+    report = SimpleTimePeriod([day]).report(percentages=True)
+    assert "0.0%" in report
+
+
 class SimpleTimePeriod(TimePeriod):
     def __init__(self, days: list):
         super().__init__()

@@ -104,9 +104,12 @@ class TimePeriod:
         by_project: bool = False,
         by_project_total: bool = False,
         round_project_durations: bool = False,
+        percentages: bool = False,
     ) -> str:
-        if by_project_total:
-            report_data = self._report_data_for_project_totals(include_active_day)
+        if by_project_total or percentages:
+            report_data = self._report_data_for_project_totals(
+                include_active_day, percentages
+            )
         elif by_project:
             report_data = self._report_data_by_project(
                 include_active_day, include_comments, round_project_durations
@@ -210,7 +213,7 @@ class TimePeriod:
                     comment_string = ""
         return report_data
 
-    def _report_data_for_project_totals(self, include_active_day):
+    def _report_data_for_project_totals(self, include_active_day, percentages=False):
         projects = defaultdict(lambda: {"hours": datetime.timedelta(), "days": 0})
 
         day_data = [
@@ -221,12 +224,21 @@ class TimePeriod:
             for project, duration in day:
                 projects[project]["days"] += duration["days"]
                 projects[project]["hours"] += duration["hours"]
-        return [
-            (project, pretty_days(duration["days"]).rjust(6), "d")
-            if duration["days"]
-            else (project, pretty_duration(duration["hours"]).rjust(6))
-            for project, duration in projects.items()
-        ]
+
+        total = sum((d["hours"] for d in projects.values()), datetime.timedelta())
+        rows = []
+        for project, duration in projects.items():
+            if duration["days"]:
+                rows.append((project, pretty_days(duration["days"]).rjust(6), "d"))
+                continue
+
+            hours = duration["hours"]
+            row = (project, pretty_duration(hours).rjust(6))
+            if percentages:
+                share = hours / total if total else 0
+                row += (f"{share:.1%}",)
+            rows.append(row)
+        return rows
 
     def statistics_report(self):
         table = tabulate(self.statistics(), headers=("", "Medel", "Median", "SD"))

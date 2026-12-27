@@ -37,6 +37,13 @@ def cli(ctx, folder: Path):
     ctx.obj["CONFIG"] = Config(ledger_folder.config.path)
 
 
+percentages_option = click.option(
+    "--percentages",
+    is_flag=True,
+    help="Show project totals with each project's share of hours worked.",
+)
+
+
 @cli.command(help="Show ledger for year.")
 @click.argument("year", type=int, required=False)
 @click.option(
@@ -52,6 +59,7 @@ def cli(ctx, folder: Path):
     is_flag=True,
     help="Group by project for the whole year.",
 )
+@percentages_option
 @click.option(
     "-r",
     "--round-durations",
@@ -68,6 +76,7 @@ def year(
     include_active_day: bool,
     by_project: bool,
     by_project_total: bool,
+    percentages: bool,
     round_durations: bool,
     stats: bool,
     overview: bool,
@@ -85,6 +94,7 @@ def year(
             include_active_day=include_active_day,
             by_project=by_project,
             by_project_total=by_project_total,
+            percentages=percentages,
             round_project_durations=round_durations,
         )
     print("\n" + report + "\n")
@@ -109,6 +119,7 @@ def year(
     is_flag=True,
     help="Group by project for the whole month.",
 )
+@percentages_option
 @click.option(
     "-r",
     "--round-durations",
@@ -127,6 +138,7 @@ def month(
     include_comments: bool,
     by_project: bool,
     by_project_total: bool,
+    percentages: bool,
     round_durations: bool,
     stats: bool,
     overview: bool,
@@ -147,6 +159,7 @@ def month(
             include_comments=include_comments,
             by_project=by_project,
             by_project_total=by_project_total,
+            percentages=percentages,
             round_project_durations=round_durations,
         )
     print("\n" + report + "\n")
@@ -171,6 +184,7 @@ def month(
     is_flag=True,
     help="Group by project for the whole interval.",
 )
+@percentages_option
 @click.option(
     "-r",
     "--round-durations",
@@ -189,6 +203,7 @@ def interval(
     include_comments: bool,
     by_project: bool,
     by_project_total: bool,
+    percentages: bool,
     round_durations: bool,
     stats: bool,
     overview: bool,
@@ -210,6 +225,7 @@ def interval(
             include_comments=include_comments,
             by_project=by_project,
             by_project_total=by_project_total,
+            percentages=percentages,
             round_project_durations=round_durations,
         )
 
@@ -235,6 +251,7 @@ def interval(
     is_flag=True,
     help="Group by project for the whole week.",
 )
+@percentages_option
 @click.option(
     "-r",
     "--round-durations",
@@ -253,6 +270,7 @@ def week(
     include_comments: bool,
     by_project: bool,
     by_project_total: bool,
+    percentages: bool,
     round_durations: bool,
     stats: bool,
     overview: bool,
@@ -275,6 +293,7 @@ def week(
             include_comments=include_comments,
             by_project=by_project,
             by_project_total=by_project_total,
+            percentages=percentages,
             round_project_durations=round_durations,
         )
 
