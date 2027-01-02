@@ -30,6 +30,9 @@ include = ["src/heath"]
 requires = ["uv_build>=0.14.0,<0.15"]
 build-backend = "uv_build"
 
+[tool.uv]
+required-version = ">=0.14"
+
 [tool.ruff]
 line-length = 90
 indent-width = 4
