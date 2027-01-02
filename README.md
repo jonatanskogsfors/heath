@@ -1,7 +1,7 @@
 # heath
 
 ## Installation
-### pipx
+### uv
 ```bash
-pipx install git+https://github.com/jonatanskogsfors/heath.git
+uv tool install git+https://github.com/jonatanskogsfors/heath.git
 ```
