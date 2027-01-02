@@ -63,9 +63,11 @@ class TimePeriod:
         worked_hours = sum(
             (day.worked_hours for day in non_all_day_days), datetime.timedelta()
         )
-        expected_hours = len(non_all_day_days) * datetime.timedelta(hours=8)
+        expected_hours = sum(
+            (day.expected_hours for day in non_all_day_days), datetime.timedelta()
+        )
         balance = abs(expected_hours - worked_hours)
-        sign = "+" if self.worked_hours > expected_hours else "-"
+        sign = "+" if worked_hours > expected_hours else "-"
         return sign, balance
 
     def duration_at(self, read_time: datetime.datetime) -> datetime.timedelta:

@@ -1,15 +1,87 @@
 import datetime
+from unittest.mock import patch
 
 import pytest
 
 from heath.day import Day
 from heath.project import Project
+from heath.shift import Shift
 from heath.time_period import TimePeriod, lossless_round
 from tests.utilities import (
     given_all_day_project_on_date,
     given_completed_day_for_date,
     given_completed_shift_for_project_between_times,
 )
+
+
+@pytest.mark.parametrize(
+    "shift_date, expected_balance",
+    (
+        (datetime.date(2026, 3, 14), ("+", datetime.timedelta(hours=2))),  # Saturday
+        (datetime.date(2026, 3, 15), ("+", datetime.timedelta(hours=2))),  # Sunday
+        (datetime.date(2026, 3, 16), ("-", datetime.timedelta(hours=6))),  # Monday
+    ),
+)
+def test_balance_only_expects_eight_hours_on_weekdays(shift_date, expected_balance):
+    friday = given_completed_day_for_date(datetime.date(2026, 3, 13))
+    short_day = Day(shift_date)
+    start = datetime.datetime.combine(shift_date, datetime.time(9))
+    short_day.add_shift(
+        given_completed_shift_for_project_between_times(
+            Project("Project"), start, start + datetime.timedelta(hours=2)
+        )
+    )
+
+    period = SimpleTimePeriod([friday, short_day])
+    assert period.worked_hours == datetime.timedelta(hours=10)
+    assert period.balance == expected_balance
+
+
+@pytest.mark.parametrize(
+    "date, previous_hours, sign, day_balance, in_phase",
+    (
+        (datetime.date(2026, 3, 13), 7, "-", "-5:00", "18:00"),  # Friday
+        (datetime.date(2026, 3, 14), 7, "-", "+3:00", "10:00"),  # Saturday
+        (datetime.date(2026, 3, 15), 9, "+", "+3:00", "8:00"),  # Sunday
+    ),
+)
+def test_active_day_overview_uses_completed_days_for_week_balance(
+    date, previous_hours, sign, day_balance, in_phase
+):
+    project = Project("Project")
+    thursday = Day(datetime.date(2026, 3, 12))
+    today = Day(date)
+    for day, hours in ((thursday, previous_hours), (today, 2)):
+        start = datetime.datetime.combine(day.date, datetime.time(9))
+        day.add_shift(
+            given_completed_shift_for_project_between_times(
+                project, start, start + datetime.timedelta(hours=hours)
+            )
+        )
+
+    active = Shift(Project("Ongoing"), date)
+    active.start(datetime.datetime.combine(date, datetime.time(11)))
+    today.add_shift(active)
+    period = SimpleTimePeriod([thursday, today])
+    assert period.worked_hours == datetime.timedelta(hours=previous_hours + 2)
+    week_balance = period.balance
+    assert week_balance == (sign, datetime.timedelta(hours=1))
+
+    # Fix the clock and isolate the platform-specific strftime formats.
+    with (
+        patch("heath.day.datetime", wraps=datetime) as clock,
+        patch.object(today, "date", wraps=date) as header_date,
+        patch("heath.day.pretty_time", lambda t: f"{t.hour}:{t.minute:02}"),
+    ):
+        clock.datetime.now.return_value = datetime.datetime.combine(
+            date, datetime.time(12)
+        )
+        header_date.strftime.return_value = date.isoformat()
+        overview = " ".join(today.overview(week_balance).split())
+
+    assert f"Arbetade timmar 3:00 ({day_balance})" in overview
+    assert "8 timmar 17:00" in overview
+    assert f"I fas med veckan {in_phase}" in overview
 
 
 def test_get_project_durations_for_time_period():

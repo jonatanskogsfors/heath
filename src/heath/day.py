@@ -55,6 +55,10 @@ class Day:
         return sum((shift.lunch_duration for shift in self.shifts), datetime.timedelta())
 
     @property
+    def expected_hours(self) -> datetime.timedelta:
+        return datetime.timedelta(hours=8 if self.date.isoweekday() < 6 else 0)
+
+    @property
     def worked_hours(self) -> datetime.timedelta:
         return sum((shift.duration for shift in self.shifts), start=datetime.timedelta())
 
@@ -213,18 +217,9 @@ class Day:
         elif self.shifts:
             current_time = datetime.datetime.now().replace(second=0, microsecond=0)
             current_duration = self.duration_at(current_time)
-            eight_hours = datetime.timedelta(hours=8)
-            day_is_finished = current_duration >= eight_hours
-
-            # Beware of negative timedeltas
-            worked_hours_difference = abs(eight_hours - current_duration)
-            sign = "+" if day_is_finished else "-"
-
-            day_complete_at = (
-                current_time - worked_hours_difference
-                if day_is_finished
-                else current_time + worked_hours_difference
-            )
+            day_balance = current_duration - self.expected_hours
+            sign = "+" if day_balance >= datetime.timedelta() else "-"
+            eight_hours_at = current_time + datetime.timedelta(hours=8) - current_duration
 
             data = [
                 ("Starttid", pretty_time(self.start_time).rjust(5)),
@@ -235,12 +230,12 @@ class Day:
                 (
                     "Arbetade timmar",
                     f"{pretty_duration(current_duration):>5} "
-                    f"({sign}{pretty_duration(worked_hours_difference)})",
+                    f"({sign}{pretty_duration(abs(day_balance))})",
                 ),
-                ("8 timmar", pretty_time(day_complete_at).rjust(5)),
+                ("8 timmar", pretty_time(eight_hours_at).rjust(5)),
             ]
             if week_balance:
-                in_phase_with_week = day_complete_at
+                in_phase_with_week = current_time - day_balance
                 if week_balance[0] == "+":
                     in_phase_with_week -= week_balance[1]
                 elif week_balance[0] == "-":
